@@ -1,0 +1,202 @@
+1. prompt setup awal
+"Kerjakan langkah 1 sampai 3 pada docs/04-TASKS.md. Buat proyek Laravel, install
+Breeze (Blade) dan Tailwind, lalu buat semua migration dan model beserta
+relasinya sesuai docs/02-DATABASE.md. Setelah itu centang langkah yang selesai
+di 04-TASKS.md dan beri tahu perintah terminal yang harus saya jalankan."
+
+2. Langkah 7: Pengaduan anonim dan lacak
+"Kerjakan langkah 7 pada docs/04-TASKS.md. Buat form pengaduan anonim di
+/report/anonymous (user_id null, is_anonymous true, opsional nama/email kontak)
+dan halaman lacak publik /track (input nomor tiket + tracking_code). Setelah
+kirim, tampilkan nomor tiket dan kode lacak satu kali saja. Halaman lacak
+menampilkan status, tanggapan resmi, dan timeline, tanpa catatan internal dan
+tanpa identitas pelapor. Tambahkan rate limiting pada /track. Centang langkah 7
+setelah selesai."
+
+3. Langkah 8 : Komentar dan timeline
+"Kerjakan langkah 8. Buat fitur komentar di halaman detail laporan
+(CommentController). Staff/admin bisa menandai komentar sebagai catatan
+internal (is_internal), dan komentar internal tidak boleh tampil ke pelapor
+atau di halaman lacak. Laporan berstatus closed tidak bisa dibalas. Tampilkan
+timeline riwayat status dari ticket_histories. Pastikan setiap pembuatan
+laporan juga mencatat history awal. "
+
+4. langkah 9: panel staff dan admin
+"Kerjakan langkah 9. Buat panel di prefix /admin: daftar laporan (staff hanya
+melihat unitnya, admin semua) dengan filter jenis, unit, status, prioritas dan
+pencarian. Buat aksi ubah status (resolved wajib official_response, rejected
+wajib alasan, catat ke ticket_histories), assign petugas, dan pindah unit
+(admin). Gunakan Form Request untuk validasi dan TicketPolicy untuk otorisasi."
+
+5. langkah 10: kelola data master
+"Kerjakan langkah 10. Buat CRUD khusus admin untuk service_units, categories,
+faqs, dan users (termasuk mengatur role dan unit untuk staff). Buat juga
+halaman publik /faq yang hanya menampilkan FAQ dengan is_published true.
+Cegah penghapusan unit atau kategori yang masih dipakai laporan."
+
+6. langhkah 11: dashboard
+"Kerjakan langkah 11. Buat dashboard per role. User melihat ringkasan laporan
+miliknya. Staff melihat jumlah laporan per status di unitnya dan laporan
+terbaru. Admin melihat jumlah per status, per jenis, dan per unit. Gunakan
+kartu statistik dengan badge warna per status."
+
+7. langkah 12: reting dan feedback
+"Kerjakan langkah 12. Buat fitur rating 1-5 dan feedback pada laporan milik
+user yang berstatus resolved. Rating hanya boleh sekali per laporan dan
+hanya oleh pelapor. Tampilkan rating di detail laporan dan di panel admin."
+
+8. langkah 13: laporan rekap
+"Kerjakan langkah 13. Buat halaman /admin/reports (admin saja) berisi jumlah
+laporan per unit, per jenis, dan per bulan, rata-rata waktu penyelesaian
+(created_at ke resolved_at), dan rata-rata rating. Sediakan filter rentang
+tanggal. Tampilkan tabel dan grafik sederhana dengan Chart.js."
+
+9. langkah 14: testing
+"Kerjakan langkah 14. Tulis feature test untuk: user tidak bisa melihat laporan
+orang lain, staff hanya bisa mengakses unitnya, pengaduan anonim tidak
+menyimpan identitas, resolved tanpa official_response ditolak, rejected tanpa
+alasan ditolak, catatan internal tidak tampil di /track, rating hanya sekali,
+dan laporan closed tidak bisa dibalas. Jalankan php artisan test dan perbaiki
+yang gagal."
+
+10. langkah 15 : untuk merapikan
+"Kerjakan langkah 15. Rapikan UI agar responsif di HP dan konsisten. Lengkapi
+README.md berisi deskripsi, fitur, cara instalasi, akun demo, dan tangkapan
+layar yang perlu diambil. Tambahkan juga file docs/05-PRESENTASI.md berisi
+ringkasan fitur, alur demo, dan penjelasan singkat arsitektur untuk presentasi."
+
+11. Redesign
+"Redesign seluruh tampilan aplikasi agar modern, bersih, dan simple, dengan
+sedikit transisi halus. Jangan mengubah logika backend, route, atau database.
+Hanya ubah view, CSS, dan JS yang berkaitan dengan tampilan.
+
+GAYA VISUAL
+- Gaya minimalis dengan banyak ruang kosong (whitespace) dan hierarki teks yang jelas.
+- Warna utama satu saja (misalnya indigo atau biru), dengan netral abu-abu (slate/gray).
+  Latar halaman abu sangat muda, kartu putih.
+- Kartu dengan sudut membulat (rounded-xl), border tipis, dan shadow lembut.
+- Font Inter atau font sans-serif bawaan Tailwind. Judul tebal, teks isi ukuran nyaman dibaca.
+- Badge status berwarna lembut: open (biru), in_progress (kuning), resolved (hijau),
+  closed (abu), rejected (merah). Badge prioritas dan jenis laporan dengan gaya serupa.
+- Ikon sederhana memakai Heroicons (inline SVG), jangan terlalu banyak.
+
+KOMPONEN
+- Buat Blade component yang bisa dipakai ulang: x-card, x-button (primary/secondary/danger),
+  x-badge, x-input, x-select, x-textarea, x-alert, x-empty-state, x-stat-card.
+- Layout utama: navbar bersih di atas (user) dan sidebar ringkas untuk panel staff/admin,
+  yang bisa dilipat di layar kecil (hamburger menu).
+- Tabel daftar laporan: baris dengan hover halus, header rapi, pagination bergaya senada.
+  Di HP, ubah baris tabel menjadi tampilan kartu.
+- Form: label jelas, pesan error merah di bawah input, tombol submit dengan state
+  loading (disabled + spinner kecil) agar tidak terkirim dua kali.
+- Halaman detail laporan: header berisi nomor tiket + badge, timeline vertikal untuk
+  riwayat status, gelembung komentar (catatan internal diberi warna berbeda dan label
+  "Internal"), dan kotak khusus untuk "Tanggapan Resmi".
+- Landing page: hero sederhana dengan dua tombol ("Buat Pengaduan" dan "Lacak Pengaduan"),
+  tiga kartu penjelasan alur, lalu FAQ ringkas.
+- Halaman /track: kartu terpusat dengan input besar dan hasil berupa timeline.
+- Dashboard: kartu statistik di atas, lalu daftar/tabel terbaru. Grafik (Chart.js) memakai
+  warna yang senada dengan tema.
+
+TRANSISI & ANIMASI (halus, tidak berlebihan, maksimal 150-300ms)
+- Hover dan fokus: transition-colors / transition-shadow pada tombol, kartu, dan baris tabel.
+- Kartu yang bisa diklik naik sedikit saat hover (hover:-translate-y-0.5 + shadow).
+- Halaman: fade-in + naik sedikit (misalnya 8px) saat dimuat, lewat class CSS sederhana.
+- Alpine.js x-transition untuk dropdown, modal, sidebar mobile, dan alert/flash message
+  (flash message hilang otomatis setelah beberapa detik).
+- Modal konfirmasi (misalnya hapus data) dengan backdrop blur ringan dan animasi scale+fade.
+- Komentar atau item timeline baru muncul dengan fade-in.
+- Hormati prefers-reduced-motion: matikan animasi bila pengguna memintanya.
+
+ATURAN
+- Responsif: tampil baik di HP, tablet, dan desktop.
+- Aksesibilitas dasar: kontras warna cukup, focus ring terlihat, atribut aria seperlunya.
+- Semua teks tetap Bahasa Indonesia.
+- Pertahankan semua fungsi yang sudah ada. Setelah selesai, jalankan npm run build
+  dan php artisan test untuk memastikan tidak ada yang rusak.
+- Kerjakan bertahap: (1) komponen dan layout, (2) halaman publik (landing, faq, track,
+  login/register), (3) halaman user, (4) panel staff/admin dan dashboard.
+  Setelah tiap tahap, ringkas apa yang diubah dan berhenti agar saya cek dulu."
+
+12. cek apakah sesuai ketentuan
+"Buat file docs/00-KETENTUAN-TUGAS.md berisi ketentuan resmi tugas saya, lalu
+audit seluruh proyek terhadap ketentuan itu.
+
+KETENTUAN TUGAS (Tema 4: Helpdesk & Pengaduan Layanan / Campus Helpdesk System)
+
+Skenario bisnis:
+- Pelaporan kerusakan fasilitas (Gedung/IT)
+- Pelacakan status tiket (Open, In Progress, Resolved)
+- Pemantauan SLA (Service Level Agreement)
+
+Fitur wajib:
+- Klien App untuk Pelapor dan Teknisi
+- REST API dengan state machine tiket
+- Database pengaduan
+
+The 30% Hard Problem:
+- Fokus: Race Conditions pada status tiket dan pelacakan jejak audit (audit trail)
+- Tantangan: dua admin/teknisi mencoba mengambil atau mengubah status tiket
+  yang sama secara bersamaan. Siapa yang berhasil?
+- Solusi yang dicari: perlindungan terhadap Lost Update Anomaly. Sistem harus
+  mencatat secara atomik (siapa melakukan apa, kapan) dan menolak perubahan
+  jika versi tiket sudah kadaluarsa saat data dikirim.
+
+TUGAS AUDIT
+Periksa kode, migration, route, controller, model, dan test yang ada, lalu
+buat laporan docs/06-HASIL-AUDIT.md dengan tabel: Ketentuan | Status
+(Sesuai / Sebagian / Belum) | Bukti (path file dan baris) | Yang kurang.
+
+Cek poin berikut secara spesifik:
+1. Kategori/laporan kerusakan fasilitas Gedung dan IT tersedia.
+2. Status tiket Open, In Progress, Resolved, dan transisi yang valid
+   (state machine: transisi ilegal ditolak, misalnya Open langsung ke Resolved).
+3. SLA: ada batas waktu per prioritas (due_at), indikator tiket terlambat
+   (overdue), dan tampilan pemantauan SLA untuk teknisi/admin.
+4. REST API (JSON) lengkap: autentikasi (Sanctum/token), CRUD tiket,
+   endpoint ambil tiket (claim), ubah status, komentar, dan riwayat audit,
+   dengan kode HTTP yang benar (401, 403, 404, 409, 422).
+5. Klien untuk Pelapor dan Teknisi, dengan tampilan dan hak akses berbeda.
+6. Optimistic locking: ada kolom version di tabel tickets, dan setiap update
+   status mengirim version yang dibaca klien.
+7. Update memakai kondisi atomik (UPDATE ... WHERE id = ? AND version = ?
+   lalu cek affected rows), bukan baca-lalu-tulis biasa. Bila versi tidak
+   cocok, API mengembalikan 409 Conflict beserta data tiket terbaru.
+8. Audit trail ditulis dalam satu DB transaction yang sama dengan perubahan
+   status (siapa, aksi, status lama, status baru, versi, waktu, IP bila ada).
+   Tabel audit tidak boleh bisa diubah atau dihapus lewat aplikasi.
+9. Ada test konkurensi yang membuktikan: dua permintaan bersamaan pada tiket
+   yang sama, hanya satu yang berhasil dan satu lagi mendapat 409.
+10. Dokumentasi API (daftar endpoint, contoh request/response) tersedia.
+
+Jangan mengubah kode dulu. Hanya laporkan hasil audit, lalu tutup dengan
+daftar prioritas perbaikan dari yang paling penting. Fokuskan 30% Hard
+Problem karena itu bobot penilaian terbesar."
+
+13. Version, update atomik, dan state machine
+"Berdasarkan docs/06-HASIL-AUDIT.md, kerjakan P0 poin 1 sampai 3.
+
+1. Buat migration add_version_to_tickets_table: kolom version unsignedInteger
+   default 1, data lama otomatis berisi 1. Tambahkan ke model Ticket.
+2. Buat app/Services/TicketStatusTransitionService.php sebagai SATU-SATUNYA
+   tempat status tiket diubah (dipakai web dan API nanti). Logikanya:
+   - Validasi transisi dengan peta di model Ticket:
+     open -> in_progress, rejected
+     in_progress -> resolved, rejected
+     resolved -> closed
+     closed dan rejected adalah status akhir.
+     Transisi ilegal melempar exception (nanti jadi 422).
+   - Update atomik: Ticket::where('id', $id)->where('version', $expectedVersion)
+     ->update([... 'status' => ..., 'version' => DB::raw('version + 1')]).
+     Cek jumlah baris terpengaruh. Jika 0, lempar StaleTicketException
+     yang membawa data tiket terbaru (jadi 409 Conflict).
+   - Seluruhnya di dalam satu DB::transaction.
+3. Ubah Admin/TicketController dan UpdateTicketStatusRequest agar memakai
+   service ini. Form di resources/views/admin/tickets/actions.blade.php
+   mengirim hidden input version. Saat konflik, web menampilkan pesan
+   "Tiket sudah diubah petugas lain" dan memuat ulang data terbaru.
+4. Perbaiki tes lama yang menganggap open -> resolved valid
+   (tests/Feature/AdminTicketTest.php:114-134): ubah jadi open ->
+   in_progress -> resolved, dan tambah tes transisi ilegal ditolak.
+
+Jangan hapus fitur lain. Jalankan php artisan test lalu ringkas perubahan."

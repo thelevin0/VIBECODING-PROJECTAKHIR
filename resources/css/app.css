@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        @apply bg-slate-50 font-sans text-slate-800 antialiased;
+    }
+
+    :focus-visible {
+        @apply outline-none ring-2 ring-indigo-500 ring-offset-2 ring-offset-white;
+    }
+
+    ::selection {
+        @apply bg-indigo-100 text-indigo-900;
+    }
+}
+
+@layer components {
+    .ui-card {
+        @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+    }
+
+    .ui-card-hover {
+        @apply transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-soft;
+    }
+
+    .ui-input {
+        @apply block w-full rounded-lg border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm transition-colors duration-150 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-indigo-500;
+    }
+
+    .ui-link {
+        @apply text-indigo-600 transition-colors duration-150 hover:text-indigo-700;
+    }
+
+    .is-loading {
+        @apply pointer-events-none opacity-70;
+    }
+
+    .is-loading::before {
+        content: '';
+        @apply me-2 inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent align-[-2px];
+    }
+
+    .ui-pagination ul {
+        @apply flex flex-wrap items-center gap-1;
+    }
+
+    .ui-pagination li > a,
+    .ui-pagination li > span {
+        @apply !rounded-lg !border-slate-200 !text-xs !text-slate-600 !shadow-sm transition-colors duration-150 hover:!bg-slate-50;
+    }
+
+    .ui-pagination li > span[aria-current='page'] {
+        @apply !border-indigo-200 !bg-indigo-50 !text-indigo-700;
+    }
+}
+
+@layer utilities {
+    .page-enter {
+        animation: page-enter 240ms ease-out both;
+    }
+
+    .fade-in {
+        animation: fade-in 200ms ease-out both;
+    }
+}
+
+@keyframes page-enter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
