@@ -1,8 +1,10 @@
 <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-5" aria-label="Navigasi panel">
     <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Menu Utama</p>
     <x-sidebar-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" icon="home">Dashboard</x-sidebar-link>
-    <x-sidebar-link :href="route('tickets.index')" :active="request()->routeIs('tickets.*')" icon="ticket">Laporan Saya</x-sidebar-link>
-    <x-sidebar-link :href="route('tickets.create')" :active="request()->routeIs('tickets.create')" icon="plus">Buat Laporan</x-sidebar-link>
+    @can('create', \App\Models\Ticket::class)
+        <x-sidebar-link :href="route('tickets.index')" :active="request()->routeIs('tickets.*')" icon="ticket">Laporan Saya</x-sidebar-link>
+        <x-sidebar-link :href="route('tickets.create')" :active="request()->routeIs('tickets.create')" icon="plus">Buat Laporan</x-sidebar-link>
+    @endcan
 
     @if (auth()->user()->isStaff() || auth()->user()->isAdmin())
         <p class="px-3 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Penanganan</p>

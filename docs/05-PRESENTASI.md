@@ -42,7 +42,42 @@ Siapkan database dengan `php artisan migrate:fresh --seed` dan jalankan `php art
 
 > Jika ingin alur rating terlihat lebih jelas, login sebagai `user@example.com` kirim laporan biasa terlebih dahulu, lalu staff menyelesaikannya. Tiket contoh dari seeder juga sudah ada yang berstatus `resolved`.
 
-## 3. Penjelasan Singkat Arsitektur
+## 3. Demo Edge Case: Race Condition
+
+Demo ini membuktikan inti *Hard Problem*: optimistic locking (`version` + update bersyarat) mencegah *Lost Update Anomaly* saat dua teknisi mengubah tiket yang sama. Siapkan MySQL dan `php artisan serve`, lalu gunakan dua browser/profil berbeda (dua akun teknisi satu unit, atau akun `petugas@example.com` di jendela normal dan incognito) yang sama-sama membuka tiket berstatus `open` yang sama.
+
+1. **Dua browser (staff A dan staff B) membuka tiket `open` yang sama.**
+   Kedua browser membuka detail tiket yang sama, misalnya tiket dengan `status = open` dan `version = 1`. Form ubah status di keduanya membawa `version` tersembunyi `1`.
+   *Kenapa Lost Update tidak terjadi:* keduanya memegang snapshot versi yang sama, dan `version` akan dipakai server sebagai syarat update (bukan sekadar informasi tampilan), sehingga belum ada perubahan yang saling menimpa.
+
+2. **A mengubah ke `in_progress` (berhasil); B mengirim dengan `version` lama.**
+   A memilih `in_progress` lalu menyimpan. Server menjalankan update atomik `UPDATE tickets ... WHERE id = ? AND version = 1`: satu baris berubah, `version` naik menjadi `2`, dan aksi A dicatat di audit. B yang masih mengirim `version = 1` ditolak (0 baris berubah): muncul pesan **"Tiket sudah diubah petugas lain"** dan halaman dimuat ulang dengan data terbaru (`status = in_progress`, `version = 2`).
+   *Kenapa Lost Update tidak terjadi:* hanya update pertama yang cocok dengan `version = 1` yang berhasil; update B gagal pada kondisi `WHERE version = ?`, sehingga perubahan A tidak tertimpa. B dipaksa membaca versi terbaru sebelum mencoba lagi (*first-write-wins*). Di REST API, kasus yang sama dibalas `409 Conflict` beserta `latest_ticket`.
+
+3. **Timeline menunjukkan hanya satu perubahan tercatat, lengkap dengan pelaku.**
+   Buka lagi detail tiket dan lihat timeline/riwayat: hanya ada satu entri `status_changed` dari `open` ke `in_progress`, lengkap dengan nama pelaku (staff A) dan waktunya; percobaan B tidak menambah baris.
+   *Kenapa Lost Update tidak terjadi:* baris audit ditulis dalam transaksi DB yang sama dengan update bersyarat yang berhasil. Karena update B ditolak, tidak ada audit palsu; isi timeline konsisten dengan status dan `version` akhir.
+
+4. **Jalankan `audit-tests/parallel_status_race.sh` dan jelaskan hasil 1x`200` dan 19x`409`.**
+   Dengan server dan MySQL berjalan, jalankan skrip dari root proyek:
+   ```powershell
+   bash audit-tests/parallel_status_race.sh
+   ```
+   Skrip login Sanctum sebagai `user@example.com` untuk membuat tiket `open` baru (`version = 1`, karena hanya role `user` yang boleh membuat tiket), lalu login sebagai `petugas@example.com` dan mengirim 20 request `PATCH /api/tickets/{id}/status` ke `in_progress` secara paralel dengan `version = 1`. Hasil yang diharapkan: **1x `200`**, **19x `409`**, `0` kode lain, `version` akhir `2`, dan tepat **1** baris `ticket_histories` bertipe `status_changed`, lalu skrip mencetak **PASS**.
+   *Kenapa Lost Update tidak terjadi:* di MySQL hanya satu `UPDATE ... WHERE id = ? AND version = 1` yang mengenai baris; 19 request lain melihat *affected rows* = 0 dan ditolak `409`. Update bersyarat yang atomik menghasilkan tepat satu pemenang, bukan dua-duanya menimpa data.
+
+5. **Tunjukkan transisi ilegal `open -> resolved` ditolak (`422`).**
+   Siapkan tiket berstatus `open` (tiket baru atau tiket lain yang belum diproses), lalu panggil API dengan `version` yang benar dan `official_response` terisi:
+   ```powershell
+   curl -X PATCH http://127.0.0.1:8000/api/tickets/{id}/status `
+     -H "Authorization: Bearer <token>" -H "Accept: application/json" `
+     -H "Content-Type: application/json" `
+     -d '{"status":"resolved","version":1,"official_response":"Sudah diperbaiki."}'
+   ```
+   State machine hanya mengizinkan `open -> in_progress` atau `open -> rejected`, sehingga respons adalah `422` dan status tiket tetap `open` tanpa baris audit baru. (Di panel web, transisi ilegal ditolak validasi dan dikembalikan dengan pesan kesalahan.)
+   *Kenapa Lost Update tidak terjadi:* transisi ilegal ditolak sebelum update bersyarat dijalankan, jadi tidak ada penulisan status/versi yang bisa menimpa perubahan lain.
+
+## 4. Penjelasan Singkat Arsitektur
 
 ```text
 Browser (Blade + Tailwind + Alpine + Chart.js)
@@ -75,7 +110,7 @@ MySQL (service_units, categories, tickets, comments, attachments, histories, faq
 - **Hapus unit/kategori dicegah** bila masih dipakai laporan; unit juga dicegah bila masih punya petugas.
 - **Chart.js lewat CDN** agar tidak menambah dependensi Node; ada fallback pesan bila CDN tidak tersedia, sementara tabel tetap menampilkan data.
 
-## 4. Tip Sebelum Presentasi
+## 5. Tip Sebelum Presentasi
 
 1. Jalankan `php artisan migrate:fresh --seed` agar data contoh bersih dan angka rekap mudah dijelaskan.
 2. Jalankan `php artisan test` di depan kelas untuk menunjukkan 135 tes lulus (termasuk aturan bisnis, audit, konkurensi, REST API, SLA, dan taksonomi Gedung/IT).
@@ -83,7 +118,7 @@ MySQL (service_units, categories, tickets, comments, attachments, histories, faq
 4. Jika menunjukkan catatan internal, tunjukkan bahwa staff melihatnya tetapi pelapor dan `/track` tidak.
 5. Chart.js butuh koneksi internet saat demo; jika tidak ada, jelaskan fallback tabel tetap tersedia.
 
-## 5. Daftar File Pendukung
+## 6. Daftar File Pendukung
 
 - `README.md` — instalasi, akun demo, dan daftar rute penting.
 - `docs/04-TASKS.md` — checklist pengerjaan langkah 1–15.

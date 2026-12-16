@@ -96,7 +96,7 @@ Setelah logout, token yang sama menghasilkan `401`.
 | `POST` | `/api/logout` | Token | Mencabut token saat ini |
 | `GET` | `/api/me` | Token | Data pengguna aktif |
 | `GET` | `/api/tickets` | Token | Daftar tiket (sesuai role) + filter |
-| `POST` | `/api/tickets` | Token | Buat tiket baru |
+| `POST` | `/api/tickets` | Role `user` saja | Buat tiket baru (staff/admin `403`) |
 | `GET` | `/api/tickets/{id}` | Token + policy `view` | Detail tiket |
 | `PATCH` | `/api/tickets/{id}/status` | Staff unit / admin | Ubah status (wajib `version`) |
 | `POST` | `/api/tickets/{id}/claim` | Staff unit / admin | Ambil tiket yang belum ditugaskan |
@@ -116,6 +116,8 @@ Filter opsional pada `GET /api/tickets`: `type`, `status`, `priority`, `q` (penc
 ## 4. Contoh Request & Response
 
 ### Buat tiket — `POST /api/tickets`
+
+Hanya role `user` (pelapor) yang boleh membuat tiket. Token staff/admin ditolak `403`, dan request tanpa token ditolak `401`.
 
 Boleh JSON, atau `multipart/form-data` bila menyertakan lampiran.
 

@@ -1,8 +1,15 @@
-<header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
+<header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur"
+        @if ($showAdminSidebar) :class="{ 'lg:pl-64': ! sidebarCollapsed }" @endif>
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="flex h-16 items-center justify-between gap-3">
             <div class="flex min-w-0 items-center gap-2">
-                @if (request()->routeIs('admin.*'))
+                @if ($showAdminSidebar)
+                    <button type="button" x-on:click="toggleSidebarCollapsed()"
+                            class="-ms-2 hidden rounded-lg p-2 text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900 lg:inline-flex"
+                            aria-controls="admin-sidebar-desktop" :aria-expanded="! sidebarCollapsed"
+                            aria-label="Tampilkan atau sembunyikan menu panel">
+                        <x-icon name="menu" class="h-5 w-5" />
+                    </button>
                     <button type="button" x-on:click="sidebarOpen = !sidebarOpen"
                             class="-ms-2 rounded-lg p-2 text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
                             aria-controls="admin-sidebar" :aria-expanded="sidebarOpen ? 'true' : 'false'"
@@ -25,15 +32,20 @@
                 <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                     Dashboard
                 </x-nav-link>
-                <x-nav-link :href="route('tickets.index')" :active="request()->routeIs('tickets.*')">
-                    Laporan Saya
-                </x-nav-link>
-                <x-nav-link :href="route('tickets.create')" :active="request()->routeIs('tickets.create')">
-                    Buat Laporan
-                </x-nav-link>
+                @can('create', \App\Models\Ticket::class)
+                    <x-nav-link :href="route('tickets.index')" :active="request()->routeIs('tickets.*')">
+                        Laporan Saya
+                    </x-nav-link>
+                    <x-nav-link :href="route('tickets.create')" :active="request()->routeIs('tickets.create')">
+                        Buat Laporan
+                    </x-nav-link>
+                @endcan
                 @if (auth()->user()->isStaff() || auth()->user()->isAdmin())
                     <x-nav-link :href="route('admin.tickets.index')" :active="request()->routeIs('admin.tickets.*')">
                         Panel Teknisi
+                    </x-nav-link>
+                    <x-nav-link :href="route('admin.sla.index')" :active="request()->routeIs('admin.sla.*')">
+                        Pemantauan SLA
                     </x-nav-link>
                 @endif
             </nav>
@@ -110,10 +122,13 @@
              class="border-t border-slate-200 bg-white md:hidden">
             <nav class="space-y-1 px-4 py-3" aria-label="Navigasi seluler">
                 <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">Dashboard</x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('tickets.index')" :active="request()->routeIs('tickets.*')">Laporan Saya</x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('tickets.create')" :active="request()->routeIs('tickets.create')">Buat Laporan</x-responsive-nav-link>
+                @can('create', \App\Models\Ticket::class)
+                    <x-responsive-nav-link :href="route('tickets.index')" :active="request()->routeIs('tickets.*')">Laporan Saya</x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('tickets.create')" :active="request()->routeIs('tickets.create')">Buat Laporan</x-responsive-nav-link>
+                @endcan
                 @if (auth()->user()->isStaff() || auth()->user()->isAdmin())
                     <x-responsive-nav-link :href="route('admin.tickets.index')" :active="request()->routeIs('admin.tickets.*')">Panel Teknisi</x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('admin.sla.index')" :active="request()->routeIs('admin.sla.*')">Pemantauan SLA</x-responsive-nav-link>
                 @endif
                 <div class="my-2 border-t border-slate-100"></div>
                 <x-responsive-nav-link :href="route('profile.edit')">Profil</x-responsive-nav-link>

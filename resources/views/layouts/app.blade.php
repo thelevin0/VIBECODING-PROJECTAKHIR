@@ -14,15 +14,28 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-screen bg-slate-50 font-sans text-slate-800 antialiased"
-          x-data="{ navOpen: false, sidebarOpen: false }">
+          x-data="{
+              navOpen: false,
+              sidebarOpen: false,
+              sidebarCollapsed: localStorage.getItem('adminSidebarCollapsed') === '1',
+              toggleSidebarCollapsed() {
+                  this.sidebarCollapsed = ! this.sidebarCollapsed;
+                  localStorage.setItem('adminSidebarCollapsed', this.sidebarCollapsed ? '1' : '0');
+              }
+          }">
+        @php
+            $showAdminSidebar = auth()->check()
+                && auth()->user()->isAdmin()
+                && (request()->routeIs('admin.*') || request()->routeIs('dashboard'));
+        @endphp
         <div class="min-h-screen">
             @include('layouts.navigation')
 
-            @if (request()->routeIs('admin.*'))
+            @if ($showAdminSidebar)
                 @include('layouts.sidebar')
             @endif
 
-            <div class="@if (request()->routeIs('admin.*')) lg:pl-64 @endif">
+            <div @if ($showAdminSidebar) :class="{ 'lg:pl-64': ! sidebarCollapsed }" @endif>
                 @isset($header)
                     <header class="border-b border-slate-200 bg-white/80 backdrop-blur-sm">
                         <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">

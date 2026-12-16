@@ -137,6 +137,28 @@ class DashboardTest extends TestCase
             ->assertViewHas('unitCounts', fn ($units) => $units->count() === 2);
     }
 
+    public function test_admin_sidebar_is_only_shown_for_admin_and_can_be_toggled(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('admin-sidebar-desktop', false)
+            ->assertSee('toggleSidebarCollapsed', false)
+            ->assertSee('Laporan Rekap')
+            ->assertDontSee('Laporan Saya');
+
+        $this->actingAs($this->staff)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('admin-sidebar-desktop', false)
+            ->assertDontSee('admin-sidebar"', false);
+
+        $this->actingAs($this->owner)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('admin-sidebar-desktop', false);
+    }
+
     public function test_status_cards_use_colored_badges(): void
     {
         $this->makeTicket(['status' => 'open', 'title' => 'BADGE_TEST']);

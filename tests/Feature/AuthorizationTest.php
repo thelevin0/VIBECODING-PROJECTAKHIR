@@ -71,6 +71,13 @@ class AuthorizationTest extends TestCase
         $this->assertTrue(Gate::forUser($this->staff)->denies('view', $outsideUnit));
     }
 
+    public function test_only_reporter_role_can_create_ticket(): void
+    {
+        $this->assertTrue(Gate::forUser($this->user)->allows('create', Ticket::class));
+        $this->assertTrue(Gate::forUser($this->staff)->denies('create', Ticket::class));
+        $this->assertTrue(Gate::forUser($this->admin)->denies('create', Ticket::class));
+    }
+
     public function test_only_admin_can_assign_and_move_ticket(): void
     {
         $ticket = $this->makeTicket('HD-20261101-0006');

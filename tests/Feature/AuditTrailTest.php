@@ -110,6 +110,33 @@ class AuditTrailTest extends TestCase
         }
     }
 
+    public function test_query_builder_cannot_update_or_delete_audit_rows(): void
+    {
+        $history = TicketHistory::create([
+            'ticket_id' => $this->makeTicket()->id,
+            'action' => TicketHistory::ACTION_CREATED,
+            'to_status' => 'open',
+            'version' => 1,
+        ]);
+
+        try {
+            TicketHistory::query()->update(['note' => 'diubah lewat query builder']);
+            $this->fail('Query builder seharusnya tidak bisa mengubah riwayat audit.');
+        } catch (ImmutableAuditException) {
+            $this->assertDatabaseHas('ticket_histories', [
+                'id' => $history->id,
+                'note' => null,
+            ]);
+        }
+
+        try {
+            TicketHistory::query()->delete();
+            $this->fail('Query builder seharusnya tidak bisa menghapus riwayat audit.');
+        } catch (ImmutableAuditException) {
+            $this->assertDatabaseHas('ticket_histories', ['id' => $history->id]);
+        }
+    }
+
     public function test_ticket_cannot_be_deleted_while_its_audit_rows_exist(): void
     {
         $ticket = $this->makeTicket();

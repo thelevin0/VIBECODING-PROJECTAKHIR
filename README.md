@@ -9,11 +9,12 @@ Tugas 4 — Muhammad Raihan (absen 19).
 | Peran | Fitur |
 |---|---|
 | Guest | Landing page, FAQ publik, kirim pengaduan anonim, lacak status + timeline (tanpa catatan internal) |
-| User | Register/login, buat laporan + lampiran, lihat laporan sendiri, komentar, rating & feedback setelah `resolved` |
-| Staff (Teknisi) | Panel penanganan unitnya, filter & pencarian, ubah status, tanggapan resmi, catatan internal |
-| Admin | Semua akses teknisi + assign teknisi, pindah unit, CRUD unit/kategori/FAQ/pengguna, dashboard & laporan rekap |
+| User | Register/login, buat laporan + lampiran (**hanya role `user`**), lihat laporan sendiri, komentar, rating & feedback setelah `resolved` |
+| Staff (Teknisi) | Panel penanganan unitnya, filter & pencarian, ubah status, tanggapan resmi, catatan internal (**tidak bisa membuat laporan**) |
+| Admin | Semua akses teknisi + assign teknisi, pindah unit, CRUD unit/kategori/FAQ/pengguna, dashboard & laporan rekap (**tidak bisa membuat laporan**) |
 
 Ringkasan aturan bisnis:
+- Pembuatan laporan (web `POST /tickets` maupun API `POST /api/tickets`) hanya untuk role `user`; staff dan admin mendapat `403`, guest `401`.
 - Nomor tiket `HD-YYYYMMDD-0001` dan `tracking_code` 8 karakter acak (ditampilkan **satu kali** saat submit anonim).
 - Anonim → `user_id = null`; identitas tidak pernah ditampilkan ke staff/publik.
 - Alur status: `open → in_progress → resolved → closed` (atau `rejected` dengan alasan).
@@ -126,6 +127,8 @@ Daftar lengkap field, contoh request/response, state machine, dan tabel kode HTT
 ```powershell
 php artisan test
 ```
+
+Tes memanggil `$this->withoutVite()` di `setUp()` sehingga tidak membutuhkan build Vite (`npm run build`) maupun folder `public/build`.
 
 Tes mencakup otorisasi per role, isolasi unit staff, anonimitas, validasi status wajib `official_response`/alasan, kerahasiaan catatan internal, sekali rating, larangan balas tiket `closed`, state machine, audit *append-only*, konkurensi optimistic locking, REST API (termasuk `401/403/404/409/422`), SLA, dan taksonomi Gedung/IT. Total 135 tes / 707 assertion.
 

@@ -45,6 +45,55 @@ class TicketCreationTest extends TestCase
             ->assertSee('KRS');
     }
 
+    public function test_user_sees_create_report_menu_and_button(): void
+    {
+        $this->actingAs($this->user)
+            ->get(route('tickets.index'))
+            ->assertOk()
+            ->assertSee('Buat Laporan');
+    }
+
+    public function test_staff_cannot_open_or_submit_create_report_form(): void
+    {
+        $staff = User::factory()->create([
+            'role' => 'staff',
+            'service_unit_id' => $this->unit->id,
+        ]);
+
+        $this->actingAs($staff)->get(route('tickets.create'))->assertForbidden();
+        $this->actingAs($staff)->post(route('tickets.store'), $this->payload())->assertForbidden();
+        $this->assertDatabaseCount('tickets', 0);
+
+        $this->actingAs($staff)
+            ->get(route('tickets.index'))
+            ->assertRedirect(route('admin.tickets.index'));
+
+        $this->actingAs($staff)
+            ->get(route('admin.tickets.index'))
+            ->assertOk()
+            ->assertDontSee('Laporan Saya')
+            ->assertDontSee('Buat Laporan');
+    }
+
+    public function test_admin_cannot_open_or_submit_create_report_form(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get(route('tickets.create'))->assertForbidden();
+        $this->actingAs($admin)->post(route('tickets.store'), $this->payload())->assertForbidden();
+        $this->assertDatabaseCount('tickets', 0);
+
+        $this->actingAs($admin)
+            ->get(route('tickets.index'))
+            ->assertRedirect(route('admin.tickets.index'));
+
+        $this->actingAs($admin)
+            ->get(route('admin.tickets.index'))
+            ->assertOk()
+            ->assertDontSee('Laporan Saya')
+            ->assertDontSee('Buat Laporan');
+    }
+
     public function test_user_can_create_ticket_with_generated_number_tracking_code_and_attachment(): void
     {
         Storage::fake('public');

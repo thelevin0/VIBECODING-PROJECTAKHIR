@@ -200,3 +200,141 @@ Problem karena itu bobot penilaian terbesar."
    in_progress -> resolved, dan tambah tes transisi ilegal ditolak.
 
 Jangan hapus fitur lain. Jalankan php artisan test lalu ringkas perubahan."
+
+14. perbaikan kecil
+"Perbaiki ketergantungan tes pada build Vite. Di tests/TestCase.php panggil
+$this->withoutVite() pada setUp() agar php artisan test lulus tanpa
+npm run build. Jangan ubah file lain. Jalankan php artisan test di kondisi
+public/build tidak ada (pindahkan sementara) dan pastikan 135 tes tetap lulus.
+Tambahkan satu kalimat di bagian Testing README.md. Ringkas perubahan."
+
+15. skirp beban pararel di mysql 
+Buat audit-tests/parallel_status_race.sh untuk membuktikan Hard Problem pada
+MySQL sungguhan (bukan SQLite). Syarat:
+- Login via POST /api/login sebagai petugas@example.com, ambil token Sanctum.
+- Ambil satu tiket berstatus open dan nilai version-nya.
+- Kirim 20 request PATCH /api/tickets/{id}/status ke status in_progress
+  secara PARALEL (xargs -P 20 atau background job) dengan version yang sama.
+- Hitung kode HTTP hasilnya. Tampilkan: jumlah 200, jumlah 409, jumlah lainnya.
+- Query DB: tampilkan status akhir, version akhir, dan jumlah baris
+  ticket_histories bertipe status_changed untuk tiket itu.
+- Cetak PASS hanya bila tepat 1x200, 19x409, version naik tepat 1, dan
+  audit tepat 1 baris. Selain itu cetak FAIL.
+Jangan ubah kode aplikasi. Jalankan skripnya dan tempel outputnya.
+
+16. tambah langkah demo "bukan happy path"
+Perbarui docs/05-PRESENTASI.md: tambahkan bagian "Demo Edge Case: Race
+Condition" setelah alur demo yang ada, berisi langkah:
+1. Dua browser (staff A dan staff B) membuka tiket open yang sama.
+2. A mengubah ke in_progress (berhasil), B mengirim dengan version lama
+   (muncul pesan "Tiket sudah diubah petugas lain" dan data termuat ulang).
+3. Tunjukkan timeline: hanya satu perubahan tercatat, lengkap dengan pelaku.
+4. Jalankan audit-tests/parallel_status_race.sh dan jelaskan hasil
+   1x200 dan 19x409.
+5. Tunjukkan transisi ilegal open -> resolved ditolak (422).
+Jelaskan di tiap langkah kenapa Lost Update Anomaly tidak terjadi.
+Hanya ubah file dokumentasi itu.
+
+17. (opsional): audit tidak bisa diubah, bahkan lewat query langsung
+Buat migration baru yang menambah trigger MySQL BEFORE UPDATE dan
+BEFORE DELETE pada tabel ticket_histories yang melempar error (SIGNAL
+SQLSTATE '45000'). Lewati trigger saat driver bukan mysql (tes memakai
+SQLite). Tambah satu tes yang memastikan TicketHistory::query()->update()
+dan ->delete() gagal. Perbarui docs/02-DATABASE.md. Jangan ubah service audit.
+
+19. pengecekan ketentuan tugas project akhir
+19. audit kepatuhan terhadap ketentuan tugas (Tema 4: Helpdesk & Pengaduan Layanan)
+
+JANGAN mengubah file apa pun. Ini audit baca-saja. Jangan membuat commit.
+Tulis laporan hanya di jawaban (atau, bila perlu, di docs/08-AUDIT-KEPATUHAN.md
+sebagai satu-satunya file baru). Setiap temuan harus disertai bukti:
+path file:baris, nama tes, atau output perintah. Jangan menyimpulkan
+"sesuai" tanpa bukti. Bila tidak yakin, tulis "TIDAK TERBUKTI".
+
+Ketentuan resmi (dari slide):
+
+A. Skenario Tema 4
+   - Pelaporan kerusakan fasilitas (Gedung/IT)
+   - Pelacakan status tiket: Open, In Progress, Resolved
+   - Pemantauan SLA
+B. Fitur wajib
+   - Klien App untuk Pelapor & Teknisi
+   - REST API state machine tiket
+   - Database relasional untuk pengaduan
+C. Arsitektur 3-tier: Klien App -> Logika Bisnis (MVC REST API) -> Relational DB.
+   Logika bisnis (aturan, keamanan) harus ada di server, bukan hanya di frontend.
+D. The 30% Hard Problem
+   - Race condition status & jejak audit
+   - Dua teknisi mengubah/mengambil tiket yang sama bersamaan: hanya satu menang
+   - Perlindungan Lost Update Anomaly
+   - Pencatatan atomik: siapa, melakukan apa, kapan
+   - Menolak perubahan bila versi tiket sudah kadaluarsa
+E. Deliverables
+   1. Repo bersih, terdokumentasi, lolos tes Hard Problem
+   2. REQUIREMENTS.md, ARCHITECTURE.md, RULES.md, TASKS.md di ROOT repository
+   3. Bahan presentasi yang mendemonstrasikan Edge Case / beban ekstrem,
+      bukan hanya happy path
+
+Langkah:
+1. Inventaris: tampilkan struktur folder, daftar route (php artisan route:list),
+   daftar migration, dan daftar file *.md di root dan docs/.
+2. Periksa tiap butir A-E satu per satu. Untuk setiap butir beri status
+   SESUAI / SEBAGIAN / TIDAK SESUAI / TIDAK TERBUKTI, plus bukti.
+   Khusus yang perlu dibuktikan secara konkret:
+   a. Status open/in_progress/resolved ada dan state machine menolak transisi
+      ilegal (cari kode dan tes; sebut tes yang membuktikannya).
+   b. Optimistic locking: update memakai kolom version dalam satu query atomik
+      (mis. WHERE id=? AND version=?) atau lock dalam transaksi. Tunjukkan
+      barisnya. Pastikan bukan sekadar cek di PHP lalu save tanpa kondisi
+      version di SQL.
+   c. Update tiket dan insert ticket_histories berada dalam SATU transaksi DB
+      (DB::transaction). Bila history gagal, status harus ikut batal.
+      Tunjukkan kodenya dan tes yang membuktikan rollback.
+   d. ticket_histories mencatat siapa (user_id), apa (aksi/status lama->baru),
+      dan kapan (timestamp). Tunjukkan skema kolomnya.
+   e. Respons konflik: API 409 + data terbaru; web menampilkan pesan konflik.
+   f. SLA: due_at dihitung otomatis, ada penanda terlambat, ada halaman/endpoint
+      pemantauan.
+   g. Taksonomi Gedung/IT ada di seeder (unit dan kategori).
+   h. Ada klien app untuk Pelapor DAN Teknisi (halaman/route masing-masing).
+   i. REST API memiliki otorisasi per role dan kode HTTP benar
+      (401/403/404/409/422).
+   j. Dokumen konteks di root: cek keberadaan REQUIREMENTS.md, ARCHITECTURE.md,
+      RULES.md, TASKS.md PERSIS dengan nama itu di root. Bila tidak ada,
+      laporkan sebagai TIDAK SESUAI dan sebutkan file docs/ yang bisa jadi
+      sumbernya. Jangan membuatnya.
+   k. docs/05-PRESENTASI.md memuat demo edge case (race condition, 409,
+      transisi ilegal 422, audit trail), bukan hanya happy path.
+3. Jalankan dan tempel hasil asli (bukan ringkasan):
+   - php artisan test (jumlah tes dan assertion terbaru)
+   - bash audit-tests/parallel_status_race.sh (bila MySQL dan server aktif;
+     bila tidak bisa dijalankan, katakan alasannya, jangan mengarang hasil)
+4. Cari risiko kecil: fitur tambahan di luar ketentuan (anonim, FAQ, rating,
+   dll.) yang berpotensi melemahkan aturan inti, misalnya jalur yang
+   mengubah status tiket tanpa melewati optimistic locking dan audit.
+   Telusuri SEMUA tempat yang mengubah kolom status (controller web, API,
+   service, command, seeder) dan nyatakan apakah semuanya lewat satu service
+   yang sama.
+5. Cek kebersihan repo: file sisa (log, dump, .env), .env.example mutakhir,
+   README sesuai kenyataan (angka tes, nama akun demo vs seeder).
+
+Format keluaran:
+- Tabel ringkas: butir | status | bukti
+- Daftar temuan SEBAGIAN/TIDAK SESUAI/TIDAK TERBUKTI, urut dari yang paling
+  berisiko terhadap nilai
+- Saran perbaikan per temuan (satu baris, tanpa melakukan perbaikannya)
+- Hasil mentah php artisan test dan skrip paralel
+
+20. verifikasi laporan audit sebelumnya (baca-saja, jangan ubah file)
+
+1. Jalankan php artisan test, tempel baris ringkasan Tests/Assertions asli.
+2. Tampilkan git log --oneline -15 dan git status.
+3. Tunjukkan keberadaan: migration trigger ticket_histories, tes 403
+   pembuatan tiket oleh admin/petugas, dan ls file *.md di root.
+4. Jalankan bash audit-tests/parallel_status_race.sh pada MySQL sungguhan
+   dan tempel output mentah (jumlah 200/409/lainnya, status akhir,
+   version, jumlah audit, PASS/FAIL).
+5. Untuk skenario C di concurrency_stress_test.php (success=5, other=5):
+   tampilkan kode HTTP dan body error tiap proses "other". Jelaskan
+   penyebabnya (500? lock timeout? error CSRF/auth?) dengan bukti.
+Jangan menyimpulkan tanpa output mentah.

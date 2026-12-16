@@ -39,8 +39,12 @@ from_status (nullable), to_status, version (unsigned int, nullable untuk data la
 note (nullable), ip_address (nullable, varchar 45), timestamps
 
 Catatan: baris audit bersifat append-only. `App\Models\TicketHistory` menolak
-`update()`/`delete()` lewat event model, dan seluruh penulisan lewat
-`App\Services\TicketAuditService`.
+`update()`/`delete()` lewat event model maupun query builder Eloquent, dan seluruh
+penulisan lewat `App\Services\TicketAuditService`. Di MySQL, migrasi
+`2026_12_16_000001_add_immutability_triggers_to_ticket_histories.php` memasang
+trigger `ticket_histories_before_update` dan `ticket_histories_before_delete`
+yang melempar `SIGNAL SQLSTATE '45000'`, sehingga UPDATE/DELETE langsung lewat
+SQL pun ditolak. Trigger dilewati pada driver non-MySQL (SQLite dipakai tes).
 
 ## faqs
 id, question, answer (text), service_unit_id (FK nullable), is_published BOOLEAN default true, timestamps

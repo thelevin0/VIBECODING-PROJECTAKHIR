@@ -24,8 +24,8 @@ diformalkan lewat kategori **`Kerusakan Gedung & Fasilitas`** dan **`Kerusakan I
 |-------|-----------|
 | guest | Lihat FAQ, kirim pengaduan anonim, lacak status dengan nomor tiket + kode lacak |
 | user  | Daftar/login, buat laporan, lihat laporan sendiri, balas komentar, beri rating, baca FAQ |
-| staff (teknisi) | Lihat laporan unitnya, ubah status, balas, catatan internal, isi tanggapan resmi |
-| admin | Semua akses staff + kelola user, unit, kategori, FAQ, tugaskan/pindahkan laporan, laporan rekap |
+| staff (teknisi) | Lihat laporan unitnya, ubah status, balas, catatan internal, isi tanggapan resmi (**tidak boleh membuat laporan**) |
+| admin | Semua akses staff + kelola user, unit, kategori, FAQ, tugaskan/pindahkan laporan, laporan rekap (**tidak boleh membuat laporan**) |
 
 ## Fitur Utama (MVP)
 1. Autentikasi (register, login, logout) dengan role user/staff/admin.
@@ -52,6 +52,7 @@ diformalkan lewat kategori **`Kerusakan Gedung & Fasilitas`** dan **`Kerusakan I
 - Export rekap ke PDF/Excel
 
 ## Aturan Bisnis
+- Pembuatan laporan (web dan `POST /api/tickets`) hanya untuk role `user` (pelapor); staff dan admin ditolak `403`.
 - User hanya melihat laporan miliknya; staff hanya laporan unitnya; admin semua.
 - Pelapor anonim: `user_id` null, identitas tidak ditampilkan ke staff; hanya bisa lacak via kode.
 - Laporan `closed` tidak bisa dibalas lagi.

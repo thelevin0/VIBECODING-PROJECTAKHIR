@@ -31,9 +31,12 @@ class TicketPolicy
         return $ticket->user_id === $user->id;
     }
 
+    /**
+     * Pembuatan tiket hanya untuk role pelapor (`user`).
+     */
     public function create(User $user): bool
     {
-        return true;
+        return $user->role === 'user';
     }
 
     /**

@@ -13,9 +13,13 @@ use Illuminate\View\View;
 
 class TicketController extends Controller
 {
-    public function index(): View
+    public function index(): View|RedirectResponse
     {
         $this->authorize('viewAny', Ticket::class);
+
+        if (auth()->user()->role !== 'user') {
+            return redirect()->route('admin.tickets.index');
+        }
 
         $tickets = Ticket::query()
             ->where('user_id', auth()->id())
@@ -47,6 +51,8 @@ class TicketController extends Controller
 
     public function store(StoreTicketRequest $request, TicketCreationService $service): RedirectResponse
     {
+        $this->authorize('create', Ticket::class);
+
         $data = $request->validated();
         $data['is_anonymous'] = $request->boolean('is_anonymous');
 

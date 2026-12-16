@@ -94,6 +94,36 @@ class ApiTicketTest extends TestCase
         ]);
     }
 
+    public function test_staff_cannot_create_ticket_via_api(): void
+    {
+        $this->postJson('/api/tickets', $this->ticketPayload([
+            'title' => 'Laporan oleh teknisi',
+        ]), $this->authHeaders($this->staff))
+            ->assertForbidden()
+            ->assertJsonStructure(['message']);
+
+        $this->assertDatabaseCount('tickets', 0);
+    }
+
+    public function test_admin_cannot_create_ticket_via_api(): void
+    {
+        $this->postJson('/api/tickets', $this->ticketPayload([
+            'title' => 'Laporan oleh admin',
+        ]), $this->authHeaders($this->admin))
+            ->assertForbidden()
+            ->assertJsonStructure(['message']);
+
+        $this->assertDatabaseCount('tickets', 0);
+    }
+
+    public function test_guest_cannot_create_ticket_via_api(): void
+    {
+        $this->postJson('/api/tickets', $this->ticketPayload())
+            ->assertUnauthorized();
+
+        $this->assertDatabaseCount('tickets', 0);
+    }
+
     public function test_show_returns_json_403_for_another_unit(): void
     {
         $ticket = $this->makeTicket(['service_unit_id' => $this->akademik->id]);
@@ -298,6 +328,20 @@ class ApiTicketTest extends TestCase
         Auth::forgetGuards();
 
         return ['Authorization' => 'Bearer '.$user->createToken('api-test')->plainTextToken];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function ticketPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'type' => 'complaint',
+            'service_unit_id' => $this->it->id,
+            'title' => 'Laporan lewat API',
+            'description' => 'Deskripsi laporan yang dibuat melalui endpoint API.',
+            'priority' => 'medium',
+        ], $overrides);
     }
 
     private function makeTicket(array $overrides = []): Ticket

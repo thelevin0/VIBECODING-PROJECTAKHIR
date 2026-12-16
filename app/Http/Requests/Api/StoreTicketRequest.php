@@ -6,6 +6,11 @@ use App\Models\Ticket;
 
 class StoreTicketRequest extends ApiRequest
 {
+    public function authorize(): bool
+    {
+        return $this->user()?->can('create', Ticket::class) ?? false;
+    }
+
     public function rules(): array
     {
         return [

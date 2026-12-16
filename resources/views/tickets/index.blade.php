@@ -5,10 +5,12 @@
                 <h2 class="text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">Laporan Saya</h2>
                 <p class="mt-1 text-sm text-slate-500">Pantau semua laporan yang Anda kirim.</p>
             </div>
-            <x-button :href="route('tickets.create')" size="sm">
-                <x-icon name="plus" class="h-4 w-4" />
-                Buat Laporan
-            </x-button>
+            @can('create', \App\Models\Ticket::class)
+                <x-button :href="route('tickets.create')" size="sm">
+                    <x-icon name="plus" class="h-4 w-4" />
+                    Buat Laporan
+                </x-button>
+            @endcan
         </div>
     </x-slot>
 

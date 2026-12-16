@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\ImmutableAuditException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -45,6 +46,26 @@ class TicketHistory extends Model
         static::deleting(function () {
             throw new ImmutableAuditException('Riwayat audit tidak dapat dihapus.');
         });
+    }
+
+    /**
+     * Query builder juga tidak boleh mengubah/menghapus baris audit.
+     * Di MySQL, trigger database menjadi lapisan pengaman tambahan.
+     */
+    public function newEloquentBuilder($query)
+    {
+        return new class($query) extends Builder
+        {
+            public function update(array $values)
+            {
+                throw new ImmutableAuditException('Riwayat audit tidak dapat diubah.');
+            }
+
+            public function delete()
+            {
+                throw new ImmutableAuditException('Riwayat audit tidak dapat dihapus.');
+            }
+        };
     }
 
     public function ticket(): BelongsTo
