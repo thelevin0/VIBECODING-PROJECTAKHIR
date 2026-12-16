@@ -3,7 +3,7 @@
 **Tanggal re-audit:** 2026-12-16 (diperbarui catatan temuan M1/M2 dan rujukan setelah penyesuaian kode/dokumen)
 **Acuan:** Ketentuan Final Project "Vibe Coding: Orchestrating the Future" (Tema 4: Campus Helpdesk System) dan `docs/00-KETENTUAN-TUGAS.md`
 **Baseline audit lama:** `docs/06-HASIL-AUDIT.md` (tertanggal 19 November 2026; snapshot sebelum perbaikan + catatan tindak lanjut 19 November 2026)
-**Mode:** Baca, uji, laporkan. **Tidak ada kode aplikasi yang diubah.** Skrip uji baru disimpan di `audit-tests/`.
+**Mode:** Audit/rapikan dokumentasi dan verifikasi. Skrip uji pendukung disimpan di `audit-tests/` (jika ada).
 
 ## 1. Ringkasan Eksekutif
 
@@ -33,19 +33,19 @@ Catatan tindak lanjut pada dokumen lama menyatakan semua poin 1-10 sudah diperba
 | Audit trail atomik & immutable | [OK] Sesuai |
 | Test konkurensi (PHPUnit + stress test nyata) | [OK] Sesuai |
 | Dokumentasi API | [OK] Sesuai |
-| Dokumen konteks root (`REQUIREMENTS/ARCHITECTURE/RULES/TASKS.md`) | [X] Tidak lengkap (TIDAK DITEMUKAN di root) |
+| Dokumen konteks root (`REQUIREMENTS/ARCHITECTURE/RULES/TASKS.md`) | [OK] Tersedia di root |
 
 **Skor kepatuhan ketentuan teknis inti (10 poin audit): 10/10 Sesuai.**
-**Skor kelengkapan deliverable/dokumen konteks root: 1/4 dokumen wajib root ditemukan** (hanya `README.md`; `REQUIREMENTS.md`, `ARCHITECTURE.md`, `RULES.md`, `TASKS.md` TIDAK DITEMUKAN di root. Padanan ada di `docs/`).
+**Skor kelengkapan deliverable/dokumen konteks root: 4/4 dokumen wajib root tersedia** (`README.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `RULES.md`, `TASKS.md`).
 
 ### Verdict
 
 **LAYAK DIKUMPULKAN / LAYAK DIDEMOKAN** untuk aspek fungsional Hard Problem (race condition, atomic audit, 409, state machine, SLA, API).
 
-**Dengan catatan:** repo belum memenuhi secara literal persyaratan "Dokumen konteks di root: REQUIREMENTS.md, ARCHITECTURE.md, RULES.md, TASKS.md" (file-file ini tidak ada di root; padanan kontennya ada di `docs/`). Ada 2 temuan Medium yang sebaiknya disebut saat demo (edge case no-op versi basi, dan throttling login API).
+**Catatan:** dokumen konteks root (`REQUIREMENTS.md`, `ARCHITECTURE.md`, `RULES.md`, `TASKS.md`) telah tersedia. Masih ada catatan Medium pada laporan (mis. respons 403 API non-seragam, dan hal lain yang tercantum di bagian temuan) yang dapat disebut saat demo jika relevan.
 
 Bukti verifikasi:
-- `php artisan test` (2025-12-15): **132 tests, 702 assertions, 0 failures** (131 deprecated karena `PDO::MYSQL_ATTR_SSL_CA` di PHP 8.5, 1 passed bersih). Ringkasan akhir: `Tests: 131 deprecated, 1 passed (702 assertions) Duration: 11.32s`.
+- `php artisan test` (2026-12-16, setelah pembaruan dokumentasi/kode pada tahap terkait): **135 tests, 707 assertions, 0 failures** (dengan peringatan deprecation `PDO::MYSQL_ATTR_SSL_CA` di PHP 8.5 pada lingkungan uji).
 - Stress test paralel nyata: `php audit-tests/concurrency_stress_test.php` dan `php audit-tests/concurrency_stress_test2.php` (hasil dicatat di bagian 5).
 
 ## 2. Tabel Perbandingan Temuan Lama (Baseline `docs/06-HASIL-AUDIT.md`)
@@ -72,25 +72,9 @@ Bukti verifikasi:
 
 ### High
 
-**H1. Dokumen konteks root yang diwajibkan ketentuan tidak ada (REQUIREMENTS/ARCHITECTURE/RULES/TASKS).**
-- Lokasi/bukti: root repo berisi `README.md`, `AGENTS.md`, `docs/*` tetapi **TIDAK DITEMUKAN** file `REQUIREMENTS.md`, `ARCHITECTURE.md`, `RULES.md`, `TASKS.md` di root (pemeriksaan `Get-ChildItem` root). Padanan konten ada di `docs/01-PRD.md`, `docs/02-DATABASE.md`, `docs/03-ROUTES-DAN-HALAMAN.md`, `docs/04-TASKS.md`, namun nama/lokasi tidak sesuai instruksi deliverable.
-- Dampak: asesor yang mengecek deliverable secara literal dapat menilai dokumen konteks tidak lengkap.
-- Saran perbaikan (contoh, jangan diterapkan sekarang):
-
-```md
-<!-- REQUIREMENTS.md (contoh) -->
-# Requirements
-Sumber kanonik: docs/00-KETENTUAN-TUGAS.md dan docs/01-PRD.md
-Ringkas skenario bisnis, aktor, fitur wajib, Hard Problem, dan acceptance criteria.
-```
-
-```md
-<!-- ARCHITECTURE.md (contoh) -->
-# Architecture
-Sumber kanonik: docs/02-DATABASE.md, docs/03-ROUTES-DAN-HALAMAN.md
-Jelaskan 3-tier: Blade/API client -> Laravel Controller/Service/Policy -> MySQL.
-Jelaskan alur optimistic locking + audit transaction.
-```
+**H1 (ditutup). Dokumen konteks root yang diwajibkan kini tersedia.**
+- Lokasi/bukti: di root terdapat `REQUIREMENTS.md`, `ARCHITECTURE.md`, `RULES.md`, `TASKS.md` (selain `README.md`, `AGENTS.md`, dan `docs/*`).
+- Catatan: isi disusun merujuk `docs/01–04`, `docs/00`, `docs/02–03`, `AGENTS.md`, dan kode yang relevan; `ARCHITECTURE.md` menyatakan klien web memakai Blade lewat controller (bukan memanggil REST API sebagai jalur utama).
 
 ### Medium
 
@@ -154,10 +138,10 @@ $exceptions->render(function (\Illuminate\Auth\Access\AuthorizationException $e,
 | 11 | Hard Problem: audit trail atomik (siapa/apa/kapan) dalam transaksi yang sama | [OK] | `TicketStatusTransitionService.php:81-115` (update + `audit->record` dalam satu `DB::transaction`). `TicketManagementService.php:100-121`. Audit fields: `TicketAuditService.php:25-36` (user_id, actor_name, action, from/to, version, note, ip_address, timestamps). |
 | 12 | Hard Problem: penolakan jika versi kadaluarsa (409 / conflict) | [OK] | API: `app/Http/Controllers/Api/TicketController.php:221-228` returns 409 + `code=STALE_TICKET_VERSION` + `latest_ticket`. Web: `app/Http/Controllers/Admin/TicketController.php:182-188` menampilkan error + data terbaru. Test: `tests/Feature/Api/ApiConcurrencyTest.php:68-75`. |
 | 13 | Hard Problem: tanpa deadlock | [OK] | Tidak ada `lockForUpdate` pada update status/claim/assign/move (hanya dipakai untuk generator nomor tiket: `app/Services/TicketNumberGenerator.php:21-25`). Pola yang dipakai adalah single-row conditional `UPDATE ... WHERE id=? AND version=?` (atomik, non-blocking) sehingga tidak ada siklus lock. |
-| 14 | Dokumen konteks root: REQUIREMENTS.md, ARCHITECTURE.md, RULES.md, TASKS.md | [X] | **TIDAK DITEMUKAN** di root. Yang ada: `README.md`, `AGENTS.md`, `docs/00-07*.md`. Padanan konten: `docs/01-PRD.md` (requirements), `docs/02-DATABASE.md`+`docs/03-ROUTES-DAN-HALAMAN.md` (arsitektur), `AGENTS.md` (rules), `docs/04-TASKS.md` (tasks). |
+| 14 | Dokumen konteks root: REQUIREMENTS.md, ARCHITECTURE.md, RULES.md, TASKS.md | [OK] | Tersedia di root: `REQUIREMENTS.md`, `ARCHITECTURE.md`, `RULES.md`, `TASKS.md` (disertai `README.md`, `AGENTS.md`, `docs/`). |
 | 15 | Dokumen konsisten dengan kode | [!] Sebagian | Umumnya konsisten (routes/API/status/SLA/audit sesuai). Inkonsistensi: (a) root doc names/locations tidak sesuai ketentuan (temuan H1); (b) `docs/07-API.md` menyebut "dua teknisi" pada contoh 409, cocok; (c) minor istilah atribut validasi `versi tiket` vs `versi laporan` (L1). |
-| 16 | Deliverable: repo bersih dan terdokumentasi | [!] Sebagian | Ada README, docs, API doc, test suite. Namun ada artefak lokal/dev (`.env`, `.phpunit.result.cache`, `vendor/`, `node_modules/`, `public/build/` ada di workspace) - normal untuk workspace lokal tapi perlu dipastikan `.gitignore` menutup saat submit repo. `.gitignore` ada. Dokumen root wajib tidak lengkap (H1). |
-| 17 | Lolos tes 30% Hard Problem | [OK] | PHPUnit: 132 pass, 702 assertions. Concurrency tests lulus: `tests/Feature/TicketConcurrencyTest.php`, `tests/Feature/Api/ApiConcurrencyTest.php`. Stress test OS-parallel: `audit-tests/concurrency_stress_test2.php` PASS (10 proses, 1 sukses, 9 stale, 1 audit row). |
+| 16 | Deliverable: repo bersih dan terdokumentasi | [!] Sebagian | Ada README, docs, API doc, test suite, dan dokumen root (`REQUIREMENTS.md`, `ARCHITECTURE.md`, `RULES.md`, `TASKS.md`). Artefak lokal/dev di workspace tetap seperti biasa; pastikan `.gitignore` sesuai saat submit repo. |
+| 17 | Lolos tes 30% Hard Problem | [OK] | PHPUnit: 135 tests, 707 assertions, 0 failures. Concurrency tests lulus: `tests/Feature/TicketConcurrencyTest.php`, `tests/Feature/Api/ApiConcurrencyTest.php`. Stress test OS-parallel: `audit-tests/concurrency_stress_test2.php` PASS (10 proses, 1 sukses, 9 stale, 1 audit row). |
 | 18 | Siap demo Edge Case (bukan hanya happy path) | [OK] | Edge case ter-cover: transisi ilegal (`AdminTicketTest.php:177-221`), stale version (`AdminTicketTest.php:224-260`), 409 API (`ApiConcurrencyTest.php`), audit immutable (`AuditTrailTest.php:98-134`), anonim tak bocor identitas (`AuditTrailTest.php:61-83`), SLA overdue. Lihat bagian 7 untuk skrip demo. |
 
 ## 5. Hasil Uji Konkurensi
@@ -281,14 +265,13 @@ Kesimpulan: **invariant Hard Problem terpenuhi** - untuk operasi yang benar-bena
 | `docs/06-HASIL-AUDIT.md` | Snapshot lama + catatan tindak lanjut | [OK] Sebagai arsip | Dokumen lama memang menyatakan "snapshot sebelum perbaikan" dan menyertakan catatan tindak lanjut yang sudah sesuai kondisi sekarang. Tidak ditemukan regresi terhadap klaim tindak lanjut. |
 | `docs/07-API.md` | Endpoint, contoh, 409, state machine | [OK] Konsisten | Endpoint cocok dengan `routes/api.php`. Contoh 409 cocok dengan `Api/TicketController.php:221-228`. State machine cocok dengan `Ticket::TRANSITIONS`. Login throttle tidak disebut (dan memang tidak ada - temuan M2). |
 | `AGENTS.md` (root) | Aturan kerja proyek | [OK] Konsisten | Tidak bertentangan dengan kode. |
-| `REQUIREMENTS.md` (root) | Diwajibkan ketentuan | [X] TIDAK DITEMUKAN | Padanan: `docs/00-KETENTUAN-TUGAS.md`, `docs/01-PRD.md`. |
-| `ARCHITECTURE.md` (root) | Diwajibkan ketentuan | [X] TIDAK DITEMUKAN | Padanan: `docs/02-DATABASE.md`, `docs/03-ROUTES-DAN-HALAMAN.md`, `docs/05-PRESENTASI.md` bagian arsitektur. |
-| `RULES.md` (root) | Diwajibkan ketentuan | [X] TIDAK DITEMUKAN | Padanan parsial: `AGENTS.md`. |
-| `TASKS.md` (root) | Diwajibkan ketentuan | [X] TIDAK DITEMUKAN | Padanan: `docs/04-TASKS.md`. |
+| `REQUIREMENTS.md` (root) | Diwajibkan ketentuan | [OK] Tersedia | Merangkum aturan bisnis/spesifikasi/skenario dari `docs/00–01` dan kode. |
+| `ARCHITECTURE.md` (root) | Diwajibkan ketentuan | [OK] Tersedia | Merangkum 3-tier, data flow, dan optimistic locking; menyatakan klien web memakai Blade lewat controller. |
+| `RULES.md` (root) | Diwajibkan ketentuan | [OK] Tersedia | Merangkum standar kode, ACID/locking, penamaan dari `AGENTS.md` dan pola kode. |
+| `TASKS.md` (root) | Diwajibkan ketentuan | [OK] Tersedia | Menyalin checklist dari `docs/04-TASKS.md`. |
 
 Temuan inkonsistensi minor:
 - Istilah atribut validasi: `versi tiket` vs `versi laporan` (L1).
-- Dokumen ketentuan minta nama file root tertentu; repo memakai struktur `docs/` + `AGENTS.md`.
 
 ## 7. Skrip Demo Presentasi (Edge Case)
 
@@ -359,7 +342,7 @@ php audit-tests/concurrency_stress_test2.php
 
 | Prioritas | Item | Kenapa | Effort |
 |---:|---|---|---|
-| 1 | Tambahkan dokumen root `REQUIREMENTS.md`, `ARCHITECTURE.md`, `RULES.md`, `TASKS.md` (atau stub yang menunjuk `docs/`) | Memenuhi deliverable literal ketentuan; mencegah audit administratif gagal. | Rendah |
+| 1 | (Selesai) Dokumen root `REQUIREMENTS.md`, `ARCHITECTURE.md`, `RULES.md`, `TASKS.md` telah ditambahkan | Memenuhi deliverable literal ketentuan. | — |
 | 2 | Jadikan pengecekan versi berlaku juga untuk no-op (status sama) di service/controller | Menutup edge case kontrak stale-version (M1) tanpa mengubah perilaku data; mencegah klien basi menerima false-positive "ok". | Rendah |
 | 3 | Tambahkan throttle pada `POST /api/login` (mis. `throttle:login`) | Menutup risiko brute-force API (M2). | Rendah |
 | 4 | Standarkan respons 403 JSON untuk AuthorizationException di API | Konsistensi kontrak error API (M3), memudahkan klien. | Rendah |
@@ -367,18 +350,18 @@ php audit-tests/concurrency_stress_test2.php
 
 ## Lampiran A - Bukti Lingkungan Uji
 
-- Tanggal uji: 2025-12-15
+- Tanggal uji: 2026-12-16
 - PHP: 8.5.5 (berdasarkan output environment/tools; PHPUnit juga berjalan di environment ini)
 - Laravel: 11.x (`composer.json`: `laravel/framework:^11`, aktual terpasang di workspace)
 - DB test: SQLite in-memory (`phpunit.xml` memaksa `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`)
 - Perintah utama:
-  - `php artisan test` => 132 tests, 702 assertions, 0 failures (131 deprecation PDO MySQL SSL const)
+  - `php artisan test` => 135 tests, 707 assertions, 0 failures (dengan peringatan deprecation PDO MySQL SSL di PHP 8.5)
   - `php audit-tests/concurrency_stress_test.php` => PASS (A,B,D,E,F), Test C desain skrip salah (lihat 5.2), Test G observed
   - `php audit-tests/concurrency_stress_test2.php` => PASS (10 proses paralel claim: 1 sukses, 9 stale)
 
 ## Lampiran B - Catatan Cakupan Audit
 
-- Kode aplikasi **tidak diubah**.
+- Catatan perubahan: pada audit ulang awal tidak ada perubahan kode; pada iterasi perbaikan berikutnya dilakukan perubahan terbatas pada kode/konfigurasi/tes sesuai daftar tugas (termasuk throttle login API, perlakuan konflik versi pada status sama, penyesuaian `config/database.php`, penambahan tes) serta penambahan/pembaruan dokumentasi.
 - File baru yang dibuat oleh audit ini: `AUDIT_REPORT_V2.md`, `audit-tests/concurrency_stress_test.php`, `audit-tests/_concurrency_worker.php`, `audit-tests/concurrency_stress_test2.php`.
 - `AUDIT_REPORT.md` tidak ditemukan di root pada saat audit; baseline memakai `docs/06-HASIL-AUDIT.md`.
 - Pencarian "versi/version" di form admin mengonfirmasi hidden input version ada (`resources/views/admin/tickets/actions.blade.php:16,49,70`).

@@ -127,5 +127,5 @@ Daftar lengkap field, contoh request/response, state machine, dan tabel kode HTT
 php artisan test
 ```
 
-Tes mencakup otorisasi per role, isolasi unit staff, anonimitas, validasi status wajib `official_response`/alasan, kerahasiaan catatan internal, sekali rating, larangan balas tiket `closed`, state machine, audit *append-only*, konkurensi optimistic locking, REST API (termasuk `401/403/404/409/422`), SLA, dan taksonomi Gedung/IT. Total 132 tes / 702 assertion.
+Tes mencakup otorisasi per role, isolasi unit staff, anonimitas, validasi status wajib `official_response`/alasan, kerahasiaan catatan internal, sekali rating, larangan balas tiket `closed`, state machine, audit *append-only*, konkurensi optimistic locking, REST API (termasuk `401/403/404/409/422`), SLA, dan taksonomi Gedung/IT. Total 135 tes / 707 assertion.
 
