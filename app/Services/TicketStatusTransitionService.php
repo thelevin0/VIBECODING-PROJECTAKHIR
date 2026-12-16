@@ -34,9 +34,13 @@ class TicketStatusTransitionService
     ): Ticket {
         $fromStatus = $ticket->status;
 
-        // Tidak ada perubahan: controller/Web menampilkan pesan "info" seperti sebelumnya.
+        // Tidak ada perubahan status.
         if ($fromStatus === $toStatus) {
-            return $ticket;
+            if ($ticket->version !== $expectedVersion) {
+                throw new StaleTicketException(Ticket::findOrFail($ticket->id));
+            }
+
+            return $ticket->fresh() ?? $ticket;
         }
 
         if (! self::isTransitionAllowed($fromStatus, $toStatus)) {

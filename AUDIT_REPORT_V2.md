@@ -1,6 +1,6 @@
 ﻿# Laporan Re-Audit V2 - Tema 4: Campus Helpdesk System
 
-**Tanggal re-audit:** 2025-12-15
+**Tanggal re-audit:** 2026-12-16 (diperbarui catatan temuan M1/M2 dan rujukan setelah penyesuaian kode/dokumen)
 **Acuan:** Ketentuan Final Project "Vibe Coding: Orchestrating the Future" (Tema 4: Campus Helpdesk System) dan `docs/00-KETENTUAN-TUGAS.md`
 **Baseline audit lama:** `docs/06-HASIL-AUDIT.md` (tertanggal 19 November 2026; snapshot sebelum perbaikan + catatan tindak lanjut 19 November 2026)
 **Mode:** Baca, uji, laporkan. **Tidak ada kode aplikasi yang diubah.** Skrip uji baru disimpan di `audit-tests/`.
@@ -94,30 +94,13 @@ Jelaskan alur optimistic locking + audit transaction.
 
 ### Medium
 
-**M1. Request no-op (status sama) melewati pengecekan versi / bisa mengembalikan "tidak berubah" meski versi basi.**
-- Lokasi: `app/Http/Controllers/Admin/TicketController.php:105-109` (web) dan `app/Http/Controllers/Api/TicketController.php:105-110` (API) mengembalikan sukses/info ketika status sama *sebelum* memanggil service; `app/Services/TicketStatusTransitionService.php:35-40` juga early-return saat status sama sebelum cek versi/transisi atomik.
-- Dampak: klien yang membawa `version` basi tetapi mengirim status yang kebetulan sama dengan status terbaru mendapat respons sukses/"tidak berubah" (bukan 409). Ini tidak mengubah data dan tidak merusak audit (terbukti Test G: version tetap 2, audit tetap 1), tetapi kontrak "versi kadaluarsa ditolak" menjadi tidak konsisten untuk kasus no-op.
-- Bukti uji: `audit-tests/concurrency_stress_test.php` Test G => `no_op_returned=yes stale_raised=no final_status=in_progress final_version=2 RESULT=OBSERVED`.
-- Saran perbaikan (contoh):
+**M1. Request no-op (status sama) dengan versi basi (telah ditindaklanjuti).**
+- Perilaku sebelumnya: permintaan ubah status dengan status sama bisa melewati pengecekan versi pada beberapa jalur.
+- Tindak lanjut: pengecekan versi diterapkan juga pada kasus status sama di alur transisi status (service/controller) sehingga versi kadaluarsa ditangani sebagai konflik sesuai mekanisme yang ada; pengujian ditambahkan untuk kasus tersebut.
 
-```php
-// di service, sebelum early-return no-op:
-if ($fromStatus === $toStatus) {
-    if ($ticket->version !== $expectedVersion) {
-        throw new StaleTicketException(Ticket::findOrFail($ticket->id));
-    }
-    return $ticket;
-}
-```
-
-**M2. Endpoint login API tidak memiliki rate limiting eksplisit.**
-- Lokasi: `routes/api.php:8` (`Route::post('/login', ...)` tanpa `throttle`). Bandingkan web track yang sudah diberi throttle: `routes/web.php:31-34` (`throttle:track`). Login web memakai limiter `login` (`app/Providers/FortifyServiceProvider.php:47-49`), tetapi API login custom tidak memakai limiter.
-- Dampak: brute-force credential pada endpoint API lebih mudah. Bukan bug fungsional Hard Problem, tapi kelemahan keamanan API.
-- Saran perbaikan (contoh):
-
-```php
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
-```
+**M2. Endpoint login API tidak memiliki rate limiting eksplisit (telah diperbaiki).**
+- Lokasi: `routes/api.php` (`POST /login`). Login web (Breeze) menerapkan pembatasan percobaan pada `app/Http/Requests/Auth/LoginRequest.php` (throttling/lockout).
+- Tindak lanjut: `POST /api/login` sekarang menggunakan middleware `throttle:5,1` di `routes/api.php`.
 
 **M3. Respons 403 API untuk kegagalan policy bergantung pada exception handler default, tanpa format JSON kustom yang seragam.**
 - Lokasi: controller API memanggil `$this->authorize(...)` (contoh `app/Http/Controllers/Api/TicketController.php:30,78,97`) yang melempar `AuthorizationException`; `bootstrap/app.php:25-27` tidak mengkustomisasi render 403. `ForceJsonResponse` (`app/Http/Middleware/ForceJsonResponse.php:19-24`) memaksa `Accept: application/json` sehingga Laravel umumnya merespons JSON, tetapi bentuk pesannya default framework, bukan kontrak eksplisit proyek.

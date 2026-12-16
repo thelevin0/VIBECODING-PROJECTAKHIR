@@ -54,9 +54,18 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'options' => extension_loaded('pdo_mysql') ? (function () {
+                $ca = env('MYSQL_ATTR_SSL_CA');
+                if (! $ca) {
+                    return [];
+                }
+
+                if (class_exists(\Pdo\Mysql::class) && defined('\\Pdo\\Mysql::ATTR_SSL_CA')) {
+                    return [\Pdo\Mysql::ATTR_SSL_CA => $ca];
+                }
+
+                return [PDO::MYSQL_ATTR_SSL_CA => $ca];
+            })() : [],
         ],
 
         'mariadb' => [
@@ -74,9 +83,18 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'options' => extension_loaded('pdo_mysql') ? (function () {
+                $ca = env('MYSQL_ATTR_SSL_CA');
+                if (! $ca) {
+                    return [];
+                }
+
+                if (class_exists(\Pdo\Mysql::class) && defined('\\Pdo\\Mysql::ATTR_SSL_CA')) {
+                    return [\Pdo\Mysql::ATTR_SSL_CA => $ca];
+                }
+
+                return [PDO::MYSQL_ATTR_SSL_CA => $ca];
+            })() : [],
         ],
 
         'pgsql' => [

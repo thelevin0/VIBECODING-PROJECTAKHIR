@@ -64,7 +64,8 @@ DB_COLLATION=utf8mb4_unicode_ci
 Buat database `helpdesk` di phpMyAdmin, lalu:
 
 ```powershell
-# 3. Isi schema + data contoh
+# 3. Siapkan storage dan isi database
+php artisan storage:link
 php artisan migrate:fresh --seed
 
 # 4. Build aset frontend
@@ -128,23 +129,3 @@ php artisan test
 
 Tes mencakup otorisasi per role, isolasi unit staff, anonimitas, validasi status wajib `official_response`/alasan, kerahasiaan catatan internal, sekali rating, larangan balas tiket `closed`, state machine, audit *append-only*, konkurensi optimistic locking, REST API (termasuk `401/403/404/409/422`), SLA, dan taksonomi Gedung/IT. Total 132 tes / 702 assertion.
 
-## Tangkapan Layar yang Perlu Diambil
-
-Simpan hasil tangkapan layar ke folder `docs/screenshots/` dengan nama berikut (format PNG, browser lebar ±1280 px, kecuali yang disebut mobile):
-
-| File | Aman yang Ditampilkan |
-|---|---|
-| `01-landing.png` | Halaman utama dengan tombol **Buat Pengaduan** & **Lacak Pengaduan** |
-| `02-form-anonim.png` | Form pengaduan anonim (terlihat field kontak opsional) |
-| `03-kode-tiket.png` | Halaman sekali-lihat berisi nomor tiket + kode lacak |
-| `04-lacak.png` | Hasil lacak: status, tanggapan resmi, timeline (tanpa catatan internal) |
-| `05-dashboard-user.png` | Dashboard user: kartu statistik milik sendiri |
-| `06-panel-staff.png` | Daftar `/admin/tickets` milik staff + filter |
-| `07-ubah-status.png` | Form ubah status dengan field tanggapan resmi muncul (Alpine) |
-| `08-rating.png` | Form rating pada tiket `resolved`, lalu tampilan bintang setelah dikirim |
-| `09-dashboard-admin.png` | Dashboard admin dengan rekap status, jenis, dan unit |
-| `10-laporan-rekap.png` | `/admin/reports` dengan grafik Chart.js dan tabel + filter tanggal |
-| `11-kelola-data.png` | Salah satu halaman CRUD admin (mis. unit layanan) |
-| `12-tampilan-hp.png` | Landing page atau panel penanganan di viewport HP (±390 px) |
-
-Tips: gunakan data contoh hasil seeder agar angka di dashboard/rekap konsisten dengan demo. Untuk screenshot anonim, kirim laporan baru dan tangkap halaman `03-kode-tiket.png` **sebelum** refresh, karena flash session hanya tampil sekali.

@@ -89,10 +89,6 @@ class TicketController extends Controller
 
         $status = $request->validated('status');
 
-        if ($status === $ticket->status) {
-            return back()->with('info', 'Status laporan tidak berubah.');
-        }
-
         try {
             $transitions->changeStatus(
                 ticket: $ticket,
@@ -106,6 +102,10 @@ class TicketController extends Controller
             return $this->staleResponse($exception);
         } catch (IllegalTicketTransitionException $exception) {
             return back()->withErrors(['status' => $exception->getMessage()]);
+        }
+
+        if ($status === $ticket->status) {
+            return back()->with('info', 'Status laporan tidak berubah.');
         }
 
         return back()->with('success', 'Status laporan berhasil diperbarui.');

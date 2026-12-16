@@ -62,6 +62,23 @@ class ApiAuthenticationTest extends TestCase
         $this->postJson('/api/login', [])->assertUnprocessable();
     }
 
+    public function test_api_login_is_throttled_after_five_attempts(): void
+    {
+        User::factory()->create(['email' => 'api-user@example.com']);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/login', [
+                'email' => 'api-user@example.com',
+                'password' => 'salah',
+            ]);
+        }
+
+        $this->postJson('/api/login', [
+            'email' => 'api-user@example.com',
+            'password' => 'salah',
+        ])->assertStatus(429);
+    }
+
     /**
      * @return array<string, string>
      */

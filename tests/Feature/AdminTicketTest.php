@@ -400,6 +400,18 @@ class AdminTicketTest extends TestCase
         $this->assertDatabaseCount('ticket_histories', 1);
     }
 
+    public function test_same_status_with_stale_version_is_treated_as_conflict(): void
+    {
+        $ticket = $this->makeTicket(['status' => 'in_progress']);
+
+        $this->actingAs($this->staff)
+            ->patch(route('admin.tickets.status', $ticket), [
+                'status' => 'in_progress',
+                'version' => 999,
+            ])
+            ->assertSessionHas('error', 'Tiket sudah diubah petugas lain');
+    }
+
     private function makeTicket(array $overrides = []): Ticket
     {
         return Ticket::create(array_merge([

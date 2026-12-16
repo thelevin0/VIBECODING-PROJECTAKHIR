@@ -131,6 +131,19 @@ class ApiTicketTest extends TestCase
         $this->assertSame(2, $ticket->version);
     }
 
+    public function test_same_status_with_stale_version_returns_409(): void
+    {
+        $ticket = $this->makeTicket(['status' => 'open']);
+
+        $this->patchJson('/api/tickets/'.$ticket->id.'/status', [
+            'status' => 'open',
+            'version' => 999,
+        ], $this->authHeaders($this->staff))
+            ->assertConflict()
+            ->assertJsonPath('code', 'STALE_TICKET_VERSION')
+            ->assertJsonPath('latest_ticket.version', $ticket->fresh()->version);
+    }
+
     public function test_status_validation_requires_official_response_when_resolved(): void
     {
         $ticket = $this->makeTicket(['status' => 'in_progress']);

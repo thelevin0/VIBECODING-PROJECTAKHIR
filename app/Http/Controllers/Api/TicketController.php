@@ -82,13 +82,6 @@ class TicketController extends Controller
 
         $status = $request->validated('status');
 
-        if ($status === $ticket->status) {
-            return response()->json([
-                'message' => 'Status laporan tidak berubah.',
-                'ticket' => new TicketResource($ticket),
-            ]);
-        }
-
         try {
             $updated = $transitions->changeStatus(
                 ticket: $ticket,
@@ -102,6 +95,13 @@ class TicketController extends Controller
             return $this->staleResponse($exception);
         } catch (IllegalTicketTransitionException $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);
+        }
+
+        if ($status === $ticket->status) {
+            return response()->json([
+                'message' => 'Status laporan tidak berubah.',
+                'ticket' => new TicketResource($updated),
+            ]);
         }
 
         return response()->json([
